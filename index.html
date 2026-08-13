@@ -162,6 +162,58 @@ p:last-child{margin-bottom:0}
   color:var(--dim);text-align:center;margin-bottom:40px;opacity:.7;
 }
 
+/* ---------- draw tool ---------- */
+
+.draw-panel{margin:0 auto 40px;max-width:400px}
+
+.size-picker{
+  display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
+  margin-bottom:16px;
+}
+.size-btn{
+  font-family:'Silkscreen',monospace;font-size:10px;
+  padding:9px 12px;border-radius:4px;cursor:pointer;
+  background:var(--panel);color:var(--dim);
+  border:2px solid rgba(95,214,196,.24);
+  transition:border-color .15s,color .15s;
+}
+.size-btn:hover{color:var(--phosphor)}
+.size-btn.active{border-color:var(--blade);color:var(--blade)}
+
+.draw-stage{
+  display:flex;justify-content:center;margin-bottom:16px;
+}
+#drawCanvas{
+  image-rendering:pixelated;image-rendering:crisp-edges;
+  border:2px solid rgba(95,214,196,.3);border-radius:4px;
+  background:#000;cursor:crosshair;touch-action:none;
+  max-width:100%;
+}
+
+.draw-tools{
+  display:flex;align-items:center;justify-content:center;
+  gap:8px;flex-wrap:wrap;margin-bottom:10px;
+}
+.swatch{
+  width:26px;height:26px;border-radius:4px;cursor:pointer;
+  border:2px solid transparent;padding:0;
+}
+.swatch.active{border-color:var(--phosphor)}
+.tool-btn{
+  font-family:'Silkscreen',monospace;font-size:10px;
+  padding:9px 12px;border-radius:4px;cursor:pointer;
+  background:var(--panel);color:var(--dim);
+  border:2px solid rgba(95,214,196,.24);
+}
+.tool-btn:hover{color:var(--phosphor)}
+.tool-btn.active{border-color:var(--blade);color:var(--blade)}
+
+.draw-status{
+  font-family:'Silkscreen',monospace;font-size:9px;letter-spacing:.08em;
+  color:var(--dim);text-align:center;opacity:.7;
+}
+.draw-status.live{color:var(--blade);opacity:1}
+
 /* ---------- form ---------- */
 
 form{margin-top:8px}
@@ -249,6 +301,34 @@ footer a:hover{text-decoration:underline}
     </div>
     <div class="spec">70 x 114 px canvas &nbsp;&middot;&nbsp; any sprite that fits</div>
 
+    <h2>Draw it here</h2>
+    <p>Pick a size, draw your thing, watch it show up on the screen above. This is the fastest way to show me you'd actually use one.</p>
+
+    <div class="draw-panel">
+      <div class="size-picker">
+        <button type="button" class="size-btn" data-w="35" data-h="57">35 x 57</button>
+        <button type="button" class="size-btn active" data-w="70" data-h="114">70 x 114</button>
+        <button type="button" class="size-btn" data-w="93" data-h="152">93 x 152</button>
+      </div>
+
+      <div class="draw-stage">
+        <canvas id="drawCanvas"></canvas>
+      </div>
+
+      <div class="draw-tools">
+        <button type="button" class="swatch active" data-color="#e8e4f2" style="background:#e8e4f2" aria-label="White"></button>
+        <button type="button" class="swatch" data-color="#5fd6c4" style="background:#5fd6c4" aria-label="Teal"></button>
+        <button type="button" class="swatch" data-color="#ff5c8a" style="background:#ff5c8a" aria-label="Pink"></button>
+        <button type="button" class="swatch" data-color="#4a7fd4" style="background:#4a7fd4" aria-label="Blue"></button>
+        <button type="button" class="swatch" data-color="#f5c542" style="background:#f5c542" aria-label="Yellow"></button>
+        <button type="button" class="swatch" data-color="#6b6580" style="background:#6b6580" aria-label="Grey"></button>
+        <button type="button" class="tool-btn" id="eraserBtn">Eraser</button>
+        <button type="button" class="tool-btn" id="clearBtn">Clear</button>
+      </div>
+
+      <div class="draw-status" id="drawStatus">draw something &mdash; it'll show up on the screen live</div>
+    </div>
+
     <h2>What goes in it</h2>
     <p>A sword. A cat. A ramen bowl. A little house in the rain. A floating rock you drew once and never used. If it's pixel art and it fits the canvas, it works. It doesn't need to be a character, and it doesn't need a story unless you want to give it one.</p>
 
@@ -260,8 +340,8 @@ footer a:hover{text-decoration:underline}
     <h2>Get on the list</h2>
     <p style="margin-bottom:36px">Not for sale yet. I'm still figuring out whether this should exist, and who'd want one.</p>
 
-    <!-- SETUP: replace YOUR_FORM_ID with your Formspree endpoint -->
-    <form action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+    <!-- SETUP: replace YOUR_SCRIPT_ID with your deployed Apps Script Web App URL -->
+    <form id="waitlistForm" action="https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec" method="POST">
 
       <label for="email">Email
         <span class="hint">So I can tell you when there's something to tell.</span>
@@ -276,6 +356,10 @@ footer a:hover{text-decoration:underline}
       <label for="handle">Where can I see your work? <span class="hint">Optional. Instagram, Bluesky, itch, anywhere.</span></label>
       <input type="text" id="handle" name="handle" placeholder="@yourhandle">
 
+      <!-- filled automatically from the draw tool above; empty if they didn't draw -->
+      <input type="hidden" id="drawingData" name="drawing">
+      <input type="hidden" id="drawingSize" name="drawing_size">
+
       <button type="submit">Join the list</button>
 
       <p class="smallprint">No spam, no schedule, no promises. I'll email when there's a real update, or if I want to put your art on a screen.</p>
@@ -283,7 +367,7 @@ footer a:hover{text-decoration:underline}
   </section>
 
   <footer>
-    Built by <a href="https://instagram.com/chiusday.art" target="_blank" rel="noopener">@chiusday.art</a> · Singapore
+    Built by <a href="https://instagram.com/chiusday.art" target="_blank" rel="noopener">@chiusday.art</a> &middot; Singapore
   </footer>
 
 </div>
@@ -292,7 +376,7 @@ footer a:hover{text-decoration:underline}
 (function(){
 "use strict";
 
-// ═══ panel constants: real device pixels ═══
+// panel constants: real device pixels
 const W = 280, H = 456;
 const LOG_PIXEL_SIZE = 4;      // rain / world grid
 const SPRITE_SCALE   = 3;      // one art pixel -> 3 physical px
@@ -304,13 +388,11 @@ const LINE_H  = 9 * QUOTE_SCALE;   // 18
 const MARGIN_X = 16;
 const TEXT_BAND_TOP = 24, TEXT_BAND_H = 140;   // band above the sprite
 
-const SPRITE_SRC = 50;                         // source art is 50x50
+const SPRITE_SRC = 50;                         // default fallback art is 50x50
 const SPRITE_PX  = SPRITE_SRC * SPRITE_SCALE;  // 150
 // snap the sprite's origin onto its OWN grid, else every art pixel
 // lands on a fractional boundary and the edges shimmer
 const snapS = (v) => Math.round(v / SPRITE_SCALE) * SPRITE_SCALE;
-const SPRITE_X = snapS((W - SPRITE_PX) / 2);   // 66
-const SPRITE_Y = snapS(170);                   // 171
 
 const IDLE_FLOAT_SPEED = 1.6;   // rad/s, matches physics.cpp
 const IDLE_FLOAT_AMP   = 8;     // in ART pixels, not physical
@@ -318,7 +400,7 @@ const IDLE_FLOAT_AMP   = 8;     // in ART pixels, not physical
 const COL_TEXT  = '#e8e4f2';
 const COL_RAIN  = '#4a7fd4';
 
-// ═══ font5x7: column-major, LSB = top row ═══
+// font5x7: column-major, LSB = top row
 const FONT = '00000000000000005F000007000700147F147F14242A7F2A12231308646236495522500005030000001C2241000041221C0014083E081408083E080800503000000808080808006060000020100804023E5149453E00427F400042615149462141454B311814127F1027454545393C4A49493001710905033649494936064949291E003636000000563600000814224100141414141400412214080201510906324979413E7E1111117E7F494949363E414141227F4141221C7F494949417F090909013E4149497A7F0808087F00417F41002040413F017F081422417F404040407F020C027F7F0408107F3E4141413E7F090909063E4151215E7F09192946464949493101017F01013F4040403F1F2040201F3F4038403F631408146307087008076151494543007F41410002040810200041417F0004020102044040404040000102040020545454787F484444383844444420384444487F3854545418087E0901020C5252523E7F0804047800447D40002040443D007F1028440000417F40007C041804787C0804047838444444387C14141408081414187C7C080404084854545420043F4440203C4040207C1C2040201C3C4030403C44281028440C5050503C4464544C44000836410000007F0000004136080008082A1C08';
 function glyphCols(cp){
   if (cp < 0x20 || cp > 0x7E) cp = 0x3F;
@@ -348,7 +430,7 @@ function drawChar(cp, x, y){
   }
 }
 
-// ═══ quotes — pulled from sword_keychain/quotes.h ═══
+// quotes, pulled from sword_keychain/quotes.h
 const lines = [
   "I have killed kings. I have ended bloodlines. I have been... dropped. Twice.",
   "The forge fire went cold the moment I was complete. The smith left. No one relit it.",
@@ -407,9 +489,7 @@ function advanceTyping(now){
 }
 
 function drawText(now){
-  // walk the flattened string, tracking line/col
   let line = 0, col = 0;
-  // each wrapped line is centred on the panel, like the device does
   const lineStart = (n) => {
     const len = (wrapped[n] || '').length;
     return Math.round((W - len * ADVANCE) / 2 / QUOTE_SCALE) * QUOTE_SCALE;
@@ -427,19 +507,16 @@ function drawText(now){
     caretX = lineStart(line) + col * ADVANCE;
     caretY = y;
   }
-  // caret: blinks on a 1s square wave, drawn as a solid block
   if (!holdUntil && Math.floor(now / 500) % 2 === 0){
     ctx.fillStyle = COL_TEXT;
     ctx.fillRect(caretX, caretY, GLYPH_W, GLYPH_H);
   }
 }
 
-// ═══ rain: 1x3 art px at SPRITE_SCALE, so 3x9 physical ═══
-const DROP_SCALE = SPRITE_SCALE;    // same pixel size as the sword
-const DROP_W = 1 * DROP_SCALE;      // 3px wide
-const DROP_H = 3 * DROP_SCALE;      // 9px tall
-// positions are held in LOGICAL cells, not physical px, so a drop can
-// only ever sit on a whole cell boundary
+// rain: 1x3 art px at SPRITE_SCALE, so 3x9 physical
+const DROP_SCALE = SPRITE_SCALE;
+const DROP_W = 1 * DROP_SCALE;
+const DROP_H = 3 * DROP_SCALE;
 const ROWS = Math.ceil(H / DROP_SCALE);
 const COLS_W = Math.floor(W / DROP_SCALE);
 const drops = [];
@@ -447,7 +524,7 @@ for (let i = 0; i < 22; i++){
   drops.push({
     cx: Math.floor(Math.random() * COLS_W),
     cy: Math.random() * ROWS,
-    v: 75 + Math.random() * 85            // cells/sec
+    v: 75 + Math.random() * 85
   });
 }
 
@@ -460,7 +537,6 @@ function drawRain(dt){
       d.cy = -4;
       d.cx = Math.floor(Math.random() * COLS_W);
     }
-    // floor the CELL, then scale: the drop jumps cell to cell
     ctx.fillRect(d.cx * DROP_SCALE,
                  Math.floor(d.cy) * DROP_SCALE,
                  DROP_W, DROP_H);
@@ -468,12 +544,158 @@ function drawRain(dt){
   ctx.globalAlpha = 1;
 }
 
-// ═══ sprite ═══
-const sprite = new Image();
-let spriteReady = false;
-sprite.onload = () => { spriteReady = true; };
-sprite.src = 'data:image/png;base64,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';
+// default fallback sprite: shown until the user draws something
+const defaultSprite = new Image();
+let defaultReady = false;
+defaultSprite.onload = () => { defaultReady = true; };
+defaultSprite.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAYAAAAeP4ixAAAAAXNSR0IArs4c6QAABmJJREFUaIHtmV9oW1Ucxz+5jphlEUaJwcWb0d4uklo6t47VsUdhyDRQqqKCYNj6MLoNNuZeZod/V/uwOcZcHQVb6Z7cFOtYnaggglg3pqs6Z4u1Ma61YhvHwNhmBXN8SM7pvbk3/be0XcUfXHqbnHvO73O/5/f7nXMC/xFzLbYDU5mhB4W8jw8N39a+TmmGHhSMtgpGW4UZakmZGeKE+FMw2iq0aO3SgjH0oKC7QylxQvypriUDo0VrLRBlkbUzgtEWx11n06K1IvP8YxBOY6x/meUBnd8P7ED4/BwNVal2x8+1M70y3R2LIp1SortDGHpQVFbXCE9Hi/orlSkUM7dHShttFdq28wCUfnuJ5QEdd9VqJq5cU02unthF2fbXcaWSxHteVJ9r286T6Trrsk+thVZktFVw9w5XpuusS0LcCPosEACVu1v4pf05hM+Psf5lWzeLGiNatFYpYehBIZVYOZyytXVSRD6LI8jmmGshVDH0YDaw8yDylQAY2BNzhMh0nXVlus667CC5AkQ4nf1/noAMPSjiZ5rBFBMDe2IKYmwszfjIEOMjQ/QGVzHx7if8uqaMfYNXOOF/QkEUHmG0dUGUMC87KqtrBN0dorK6RlRW10xmJ/kScz5p0dpZVPdc+lOdFFkR5WAuxZZF1qoUKy8LhAlGi9beQlUvokJOEPdGHxJlkbV2EDNEnjKFrHDWKjLEcFMjnv4UxpMHWB7QWfngfY7ZSY0tk87mmEum6KnGmLqO3L3jljOYhAAINjapYtdzZAsAXq+HsbFschnYE5scV8LMAIIpK7sZYHNsTiuA/D2ELHZOSgzsibGquRVXKkli3UYAMm8/wkwgAJY5AkjH8wBms2Mz9KAIlEYIVVQA8M1HnQri6sf1AFQ+3MbVj+tZv/9TBWEpdjOEwKKIOSZMHTjtzITPP9lBKmmBmm4ntzygW0DcVau5cfGnbD9nmiGcnkGdsJtVkQIxESiNAKi3W7XxAQCuXPqObz7qtHVqVoKcGoHSCCOJPgUA2CFMFXs2EFgUkQAO8TDVW5ZqFGojATZsrbNA31wXwf1zElcqyXBTI+mwD+219+cEwVTBPtWU8no9AIyPDKnv6hvfpLp8taX9ru1REvoKSof+ZsPWOgAGe3uVMgDmjHYrJyXLCjltdtyVSiJ8fgVwl9eXBQHWP3uA6lDIBnF54BoJfQWZowfhyQO2KWhW6FYhMMeIjIO/xrKpcWwszcQaPyuHU4w71K2RRJ8jxOWBa1weHKTzs+O4G/aSBuJnmtH2HaJmWYhQRYUFqhgQOKXftFGCJ36diTV+fnv7KTwNnWCaQmarDoWU8wBtTTsnv9RXAODpTzFx8hivxg7T1rRTJYHB3l4o4sGbBeRmeQkDR7ZQ3tCJ+4dh7t12Gs9wivG8h5QaOSXe+vxLek41W50aggmOCYBXY4epLl9NW14fxTRL/pfLhxsXf4K8oBY+P65U0tZBS3sXu7ZHFYS2KSzw3w+gMpChB4VsJ7NYsY9AbWutOweuq/u0UWJ7IFAaYcPWOpWFLJ1tCgt3w16On2vnn3MfWI5s5PQrthLSbDFys7wEkslsjJyso9wUI8LnZyTRZ3FGOghQOvQ38bCP3cn3wP+Epd/Lg4Mwj4fRKv0GSiPcLC+h58gWyhtSjjHi9XoYIzvFZN149IWnsoEt80E4Df0e9p9/B5I/qoFsMVRkU3NYpt/Re9x44tfV0trr9agYMdeRkUTfZJ0AtH2HyFzod8malNBXkLnQv2DnZrap5YlnY0QGtlMNIeeou2Ev9KdIh33qc/XWnTP2vFnBdZLTita86v11ZXbCuRv2MnHyGB++cppd26MF+5hvm3Yg87QLVVRQtfEBzp96h0eefZqX2g8D8OErp1V7WdnnOybybUYgTp9v2FrH1198wS9937umU3QhbMaDGXpQyLVVW9POeStsczX7VjfP5NuW6Xa+C9tcbVoQckt1Cq2pbhMrCGLoQZFYt5H6R7cpJXpONS+sd8UwQw8KT0eL0KK14vHn31iaPw8belDIi+6OJfFLqmX1K51vae+ivvHNbIPX3l8s32ZlthiRgS03QnM91Vhou0PeaJvC4oaxjr4/4lT4DQ7tf+a2zE6FTCMHkTl6kOPn2sG0d1hKtgy5IQJ2f9WFlvyRnlOXFtuvWZtl9bvQe4j/zcH+BUYOj9YHj2aqAAAAAElFTkSuQmCC';
 
+// draw tool: an editable art buffer that replaces the default sprite
+// once the user paints on it. Same SPRITE_SCALE/quantised-motion path
+// as the default sword, so it floats identically once live.
+const drawCanvas = document.getElementById('drawCanvas');
+const drawCtx = drawCanvas.getContext('2d');
+const drawStatus = document.getElementById('drawStatus');
+
+let artW = 70, artH = 114;     // logical art-pixel grid, resizable
+let artBuf = null;             // offscreen canvas, source of truth
+let artCtx = null;
+let hasDrawn = false;
+let currentColor = '#e8e4f2';
+let erasing = false;
+const CELL = 6;                 // on-screen edit cell size in the draw tool (not the device)
+
+function initArtBuffer(w, h){
+  artW = w; artH = h;
+  const off = document.createElement('canvas');
+  off.width = w; off.height = h;
+  artBuf = off;
+  artCtx = off.getContext('2d');
+  artCtx.imageSmoothingEnabled = false;
+  hasDrawn = false;
+  sizeToDevice();
+  renderDrawCanvas();
+}
+
+function sizeToDevice(){
+  const maxW = 380;
+  const cell = Math.max(2, Math.min(CELL, Math.floor(maxW / artW)));
+  drawCanvas.width = artW * cell;
+  drawCanvas.height = artH * cell;
+  drawCanvas._cell = cell;
+}
+
+function renderDrawCanvas(){
+  const cell = drawCanvas._cell;
+  drawCtx.imageSmoothingEnabled = false;
+  drawCtx.fillStyle = '#000';
+  drawCtx.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
+  drawCtx.drawImage(artBuf, 0, 0, artW, artH, 0, 0, drawCanvas.width, drawCanvas.height);
+  if (cell >= 4){
+    drawCtx.strokeStyle = 'rgba(95,214,196,.08)';
+    drawCtx.lineWidth = 1;
+    for (let x = 0; x <= artW; x++){
+      drawCtx.beginPath(); drawCtx.moveTo(x*cell+.5, 0); drawCtx.lineTo(x*cell+.5, drawCanvas.height); drawCtx.stroke();
+    }
+    for (let y = 0; y <= artH; y++){
+      drawCtx.beginPath(); drawCtx.moveTo(0, y*cell+.5); drawCtx.lineTo(drawCanvas.width, y*cell+.5); drawCtx.stroke();
+    }
+  }
+}
+
+function paintAt(clientX, clientY){
+  const rect = drawCanvas.getBoundingClientRect();
+  const scaleX = drawCanvas.width / rect.width;
+  const scaleY = drawCanvas.height / rect.height;
+  const px = (clientX - rect.left) * scaleX;
+  const py = (clientY - rect.top) * scaleY;
+  const cell = drawCanvas._cell;
+  const ax = Math.floor(px / cell);
+  const ay = Math.floor(py / cell);
+  if (ax < 0 || ax >= artW || ay < 0 || ay >= artH) return;
+
+  if (erasing){
+    artCtx.clearRect(ax, ay, 1, 1);
+  } else {
+    artCtx.fillStyle = currentColor;
+    artCtx.fillRect(ax, ay, 1, 1);
+  }
+  hasDrawn = true;
+  renderDrawCanvas();
+  updateDrawingField();
+}
+
+let painting = false;
+function pointerDown(e){
+  painting = true;
+  const p = e.touches ? e.touches[0] : e;
+  paintAt(p.clientX, p.clientY);
+  e.preventDefault();
+}
+function pointerMove(e){
+  if (!painting) return;
+  const p = e.touches ? e.touches[0] : e;
+  paintAt(p.clientX, p.clientY);
+  e.preventDefault();
+}
+function pointerUp(){ painting = false; }
+
+drawCanvas.addEventListener('mousedown', pointerDown);
+drawCanvas.addEventListener('mousemove', pointerMove);
+window.addEventListener('mouseup', pointerUp);
+drawCanvas.addEventListener('touchstart', pointerDown, {passive:false});
+drawCanvas.addEventListener('touchmove', pointerMove, {passive:false});
+drawCanvas.addEventListener('touchend', pointerUp);
+
+document.querySelectorAll('.size-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    initArtBuffer(parseInt(btn.dataset.w, 10), parseInt(btn.dataset.h, 10));
+  });
+});
+
+document.querySelectorAll('.swatch').forEach(sw => {
+  sw.addEventListener('click', () => {
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+    sw.classList.add('active');
+    currentColor = sw.dataset.color;
+    erasing = false;
+    document.getElementById('eraserBtn').classList.remove('active');
+  });
+});
+
+document.getElementById('eraserBtn').addEventListener('click', (e) => {
+  erasing = !erasing;
+  e.target.classList.toggle('active', erasing);
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  artCtx.clearRect(0, 0, artW, artH);
+  hasDrawn = false;
+  renderDrawCanvas();
+  updateDrawingField();
+  drawStatus.textContent = "draw something — it'll show up on the screen live";
+  drawStatus.classList.remove('live');
+});
+
+function updateDrawingField(){
+  const field = document.getElementById('drawingData');
+  const sizeField = document.getElementById('drawingSize');
+  if (hasDrawn){
+    field.value = artBuf.toDataURL('image/png');
+    sizeField.value = artW + 'x' + artH;
+    drawStatus.textContent = 'live on the screen above — this goes with your submission';
+    drawStatus.classList.add('live');
+  } else {
+    field.value = '';
+    sizeField.value = '';
+  }
+}
+
+initArtBuffer(70, 114);
+
+// main device animation loop
 let phase = 0, lastT = null;
 
 function frame(now){
@@ -489,20 +711,53 @@ function frame(now){
   advanceTyping(now);
   drawText(now);
 
-  if (spriteReady){
+  const useDrawn = hasDrawn && artBuf;
+  const srcImg = useDrawn ? artBuf : defaultSprite;
+  const srcW = useDrawn ? artW : SPRITE_SRC;
+  const srcH = useDrawn ? artH : SPRITE_SRC;
+  const ready = useDrawn ? true : defaultReady;
+
+  if (ready){
     phase += IDLE_FLOAT_SPEED * dt;
     // quantise to whole ART pixels first, then scale up. This is what
     // makes it read as pixel art in motion: it steps by 3px at a time,
     // never slides through fractional positions.
     const artOffset = Math.round(Math.sin(phase) * IDLE_FLOAT_AMP);
-    const y = SPRITE_Y + artOffset * SPRITE_SCALE;
+    const destW = srcW * SPRITE_SCALE;
+    const destH = srcH * SPRITE_SCALE;
+    const destX = snapS((W - destW) / 2);
+    const destY = snapS(useDrawn ? (H - destH) / 2 : 170) + artOffset * SPRITE_SCALE;
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sprite, 0, 0, SPRITE_SRC, SPRITE_SRC, SPRITE_X, y, SPRITE_PX, SPRITE_PX);
+    ctx.drawImage(srcImg, 0, 0, srcW, srcH, destX, destY, destW, destH);
   }
 
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// form submit: Apps Script Web Apps don't return CORS headers, so we
+// can't read the response. Fire with no-cors and assume success; Google
+// still receives and processes the POST normally.
+const form = document.getElementById('waitlistForm');
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  updateDrawingField();
+  const data = new FormData(form);
+  const btn = form.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  btn.textContent = 'Sending...';
+  fetch(form.action, { method: 'POST', mode: 'no-cors', body: data })
+    .then(() => {
+      btn.textContent = "You're on the list";
+      form.reset();
+      initArtBuffer(artW, artH);
+    })
+    .catch(() => {
+      btn.disabled = false;
+      btn.textContent = 'Join the list';
+      alert("Something went wrong sending that — try again in a moment.");
+    });
+});
 
 })();
 </script>
