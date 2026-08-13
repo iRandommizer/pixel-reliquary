@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keychain World: a keychain that carries your pixel art</title>
+<meta name="description" content="A handmade keychain with a tiny screen. Load your own pixel art and your own words, then carry it around and let it live.">
+
+<meta property="og:title" content="Keychain World">
+<meta property="og:description" content="A handmade keychain that brings your pixel art to life.">
+<meta property="og:type" content="website">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --void:#08070c;
+  --panel:#0f0d16;
+  --phosphor:#e8e4f2;
+  --dim:#6b6580;
+  --blade:#5fd6c4;
+  --rain:#4a7fd4;
+  --grid:rgba(95,214,196,.06);
+  --px:4px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+
+body{
+  background:var(--void);
+  color:var(--phosphor);
+  font-family:'Space Grotesk',system-ui,sans-serif;
+  font-weight:300;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:32px 32px;
+  pointer-events:none;z-index:1;
+}
+
+body::after{
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(
+    to bottom,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 2px,
+    rgba(0,0,0,.16) 3px,rgba(0,0,0,0) 4px);
+  pointer-events:none;z-index:2;opacity:.5;
+}
+
+.wrap{position:relative;z-index:3;max-width:640px;margin:0 auto;padding:0 24px}
+
+/* ---------- hero ---------- */
+
+.hero{
+  min-height:100svh;
+  display:flex;flex-direction:column;
+  justify-content:center;align-items:center;
+  text-align:center;
+  padding:80px 0 60px;
+}
+
+.eyebrow{
+  font-family:'Silkscreen',monospace;
+  font-size:11px;letter-spacing:.18em;
+  color:var(--dim);text-transform:uppercase;
+  margin-bottom:28px;
+}
+
+h1{
+  font-family:'Silkscreen',monospace;font-weight:400;
+  font-size:clamp(26px,7vw,44px);
+  line-height:1.35;letter-spacing:-.01em;margin-bottom:24px;
+}
+h1 .lit{color:var(--blade)}
+
+.lede{
+  font-size:clamp(16px,2.6vw,19px);
+  opacity:.72;max-width:36ch;
+  margin:0 auto 44px;
+}
+
+/* ---------- the device ----------
+   PIXEL-PERFECT: the panel is a canvas with a 280x456 backing store,
+   displayed at exactly 280x456 CSS px (1:1) or 2x. Never fractional.
+   Everything inside is drawn in real device pixels:
+     - sprite: 50px art x4 = 200px  (LOG_PIXEL_SIZE)
+     - text:   font5x7 glyph x2 = 10x14px, 12px advance (QUOTE_SCALE)
+     - rain:   1x4 logical px x4 = 4x16px
+   No CSS transform touches the canvas, so no resampling. */
+
+.device{margin:26px auto 44px;position:relative;width:288px}
+
+.bezel{
+  width:288px;                  /* 280 + 2*4 border */
+  height:464px;                 /* 456 + 2*4 border */
+  border:4px solid var(--blade);
+  border-radius:12px;
+  background:#000;
+  overflow:hidden;
+  box-shadow:0 0 40px rgba(95,214,196,.16);
+  font-size:0;                  /* kill inline-block baseline gap */
+}
+
+#panel{
+  display:block;
+  width:280px;
+  height:456px;
+  image-rendering:pixelated;
+  image-rendering:crisp-edges;
+}
+
+/* ---------- body copy ---------- */
+
+.section{padding:64px 0}
+
+h2{
+  font-family:'Silkscreen',monospace;font-weight:400;
+  font-size:15px;letter-spacing:.06em;
+  color:var(--blade);margin-bottom:20px;
+}
+
+p{margin-bottom:18px;opacity:.78;max-width:52ch}
+p:last-child{margin-bottom:0}
+
+.aside{
+  border-left:var(--px) solid var(--dim);
+  padding-left:20px;margin:36px 0;
+  font-size:15px;opacity:.6;
+}
+
+.slot-label{
+  font-family:'Silkscreen',monospace;
+  font-size:11px;letter-spacing:.14em;
+  color:var(--dim);text-transform:uppercase;
+  margin-bottom:14px;text-align:center;
+}
+
+/* the slot is drawn at the real canvas aspect: 70 x 114 logical px.
+   140 x 228 = exactly 2x, so the shape is honest, not decorative. */
+.slot{
+  width:140px;height:228px;
+  margin:0 auto 16px;
+  border:var(--px) dashed var(--blade);border-radius:6px;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;color:var(--dim);
+  font-family:'Silkscreen',monospace;font-size:10px;line-height:2;
+  background:rgba(95,214,196,.03);
+}
+
+.spec{
+  font-family:'Silkscreen',monospace;font-size:9px;letter-spacing:.1em;
+  color:var(--dim);text-align:center;margin-bottom:40px;opacity:.7;
+}
+
+/* ---------- form ---------- */
+
+form{margin-top:8px}
+
+label{
+  display:block;font-family:'Silkscreen',monospace;
+  font-size:11px;letter-spacing:.1em;color:var(--blade);
+  margin-bottom:10px;text-transform:uppercase;
+}
+
+.hint{
+  display:block;font-family:'Space Grotesk',sans-serif;
+  font-size:13px;letter-spacing:0;text-transform:none;
+  color:var(--dim);margin-top:6px;line-height:1.5;
+}
+
+input,textarea{
+  width:100%;background:var(--panel);
+  border:2px solid rgba(95,214,196,.24);border-radius:4px;
+  color:var(--phosphor);font-family:'Space Grotesk',sans-serif;
+  font-size:16px;font-weight:300;padding:13px 14px;
+  margin-bottom:26px;transition:border-color .15s;
+}
+input:focus,textarea:focus{outline:none;border-color:var(--blade)}
+textarea{resize:vertical;min-height:100px;line-height:1.6}
+
+button{
+  width:100%;background:var(--blade);color:var(--void);
+  border:none;border-radius:4px;font-family:'Silkscreen',monospace;
+  font-size:13px;letter-spacing:.06em;padding:16px;cursor:pointer;
+  transition:transform .1s,background .15s;
+}
+button:hover{background:#7fe3d3}
+button:active{transform:translateY(2px)}
+
+.smallprint{font-size:13px;color:var(--dim);margin-top:20px;line-height:1.6}
+
+footer{
+  padding:60px 0 80px;font-family:'Silkscreen',monospace;
+  font-size:10px;letter-spacing:.1em;color:var(--dim);
+}
+footer a{color:var(--blade);text-decoration:none}
+footer a:hover{text-decoration:underline}
+
+@media (prefers-reduced-motion:reduce){
+  button:active{transform:none}
+}
+
+/* very narrow phones: 288 would overflow a 320px viewport minus padding */
+@media (max-width:360px){
+  .wrap{padding:0 16px}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">Keychain World</div>
+
+    <div class="device">
+      <div class="bezel">
+        <canvas id="panel" width="280" height="456" aria-label="A pixel-art sword floating on the keychain screen while a quote types out"></canvas>
+      </div>
+    </div>
+
+    <h1>Your pixel art has been<br>sitting in a folder.<br><span class="lit">Let it out.</span></h1>
+
+    <p class="lede">A handmade keychain with a tiny screen. Load your own art and your own words, then carry it around and let it live.</p>
+  </header>
+
+  <section class="section">
+    <h2>What it is</h2>
+    <p>A small AMOLED screen on a keychain, with a motion sensor inside. Your art sways when you walk. Tilt it and the sand shifts. It speaks in lines you wrote for it, typed out one letter at a time.</p>
+    <p>I built it for my own swords: fifty blades, four hundred quotes, each one a different soul. Then I realised the swords were never the point. They were proof the slot works.</p>
+    <div class="aside">The slot is the product. The sword is just what I put in mine.</div>
+  </section>
+
+  <section class="section">
+    <div class="slot-label">The slot</div>
+    <div class="slot">
+      [ empty ]<br>
+      <span style="opacity:.6">waiting for yours</span>
+    </div>
+    <div class="spec">70 x 114 px canvas &nbsp;&middot;&nbsp; any sprite that fits</div>
+
+    <h2>What goes in it</h2>
+    <p>A sword. A cat. A ramen bowl. A little house in the rain. A floating rock you drew once and never used. If it's pixel art and it fits the canvas, it works. It doesn't need to be a character, and it doesn't need a story unless you want to give it one.</p>
+
+    <h2>Who it's for</h2>
+    <p>Pixel artists, and the people they'd give one to. You draw the thing, you write what it says, and it rides on someone's bag. That's the whole idea.</p>
+  </section>
+
+  <section class="section">
+    <h2>Get on the list</h2>
+    <p style="margin-bottom:36px">Not for sale yet. I'm still figuring out whether this should exist, and who'd want one.</p>
+
+    <!-- SETUP: replace YOUR_FORM_ID with your Formspree endpoint -->
+    <form action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+
+      <label for="email">Email
+        <span class="hint">So I can tell you when there's something to tell.</span>
+      </label>
+      <input type="email" id="email" name="email" required placeholder="you@somewhere.com">
+
+      <label for="art">What would you put on it?
+        <span class="hint">Anything you've drawn, or been meaning to draw. Describe it. This is the part I actually read.</span>
+      </label>
+      <textarea id="art" name="art" required placeholder="A tiny noodle stall with steam coming off it. I've redrawn it about forty times and it's never left my hard drive."></textarea>
+
+      <label for="handle">Where can I see your work? <span class="hint">Optional. Instagram, Bluesky, itch, anywhere.</span></label>
+      <input type="text" id="handle" name="handle" placeholder="@yourhandle">
+
+      <button type="submit">Join the list</button>
+
+      <p class="smallprint">No spam, no schedule, no promises. I'll email when there's a real update, or if I want to put your art on a screen.</p>
+    </form>
+  </section>
+
+  <footer>
+    Built by <a href="https://instagram.com/chiusday.art" target="_blank" rel="noopener">@chiusday.art</a> · Singapore
+  </footer>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+// ═══ panel constants: real device pixels ═══
+const W = 280, H = 456;
+const LOG_PIXEL_SIZE = 4;      // rain / world grid
+const SPRITE_SCALE   = 3;      // one art pixel -> 3 physical px
+const QUOTE_SCALE    = 2;      // font5x7 scale
+const GLYPH_W = 5 * QUOTE_SCALE;   // 10
+const GLYPH_H = 7 * QUOTE_SCALE;   // 14
+const ADVANCE = 6 * QUOTE_SCALE;   // 12
+const LINE_H  = 9 * QUOTE_SCALE;   // 18
+const MARGIN_X = 16;
+const TEXT_BAND_TOP = 24, TEXT_BAND_H = 140;   // band above the sprite
+
+const SPRITE_SRC = 50;                         // source art is 50x50
+const SPRITE_PX  = SPRITE_SRC * SPRITE_SCALE;  // 150
+// snap the sprite's origin onto its OWN grid, else every art pixel
+// lands on a fractional boundary and the edges shimmer
+const snapS = (v) => Math.round(v / SPRITE_SCALE) * SPRITE_SCALE;
+const SPRITE_X = snapS((W - SPRITE_PX) / 2);   // 66
+const SPRITE_Y = snapS(170);                   // 171
+
+const IDLE_FLOAT_SPEED = 1.6;   // rad/s, matches physics.cpp
+const IDLE_FLOAT_AMP   = 8;     // in ART pixels, not physical
+
+const COL_TEXT  = '#e8e4f2';
+const COL_RAIN  = '#4a7fd4';
+
+// ═══ font5x7: column-major, LSB = top row ═══
+const FONT = '00000000000000005F000007000700147F147F14242A7F2A12231308646236495522500005030000001C2241000041221C0014083E081408083E080800503000000808080808006060000020100804023E5149453E00427F400042615149462141454B311814127F1027454545393C4A49493001710905033649494936064949291E003636000000563600000814224100141414141400412214080201510906324979413E7E1111117E7F494949363E414141227F4141221C7F494949417F090909013E4149497A7F0808087F00417F41002040413F017F081422417F404040407F020C027F7F0408107F3E4141413E7F090909063E4151215E7F09192946464949493101017F01013F4040403F1F2040201F3F4038403F631408146307087008076151494543007F41410002040810200041417F0004020102044040404040000102040020545454787F484444383844444420384444487F3854545418087E0901020C5252523E7F0804047800447D40002040443D007F1028440000417F40007C041804787C0804047838444444387C14141408081414187C7C080404084854545420043F4440203C4040207C1C2040201C3C4030403C44281028440C5050503C4464544C44000836410000007F0000004136080008082A1C08';
+function glyphCols(cp){
+  if (cp < 0x20 || cp > 0x7E) cp = 0x3F;
+  const i = (cp - 0x20) * 10;
+  return [
+    parseInt(FONT.substr(i,2),16), parseInt(FONT.substr(i+2,2),16),
+    parseInt(FONT.substr(i+4,2),16), parseInt(FONT.substr(i+6,2),16),
+    parseInt(FONT.substr(i+8,2),16)
+  ];
+}
+
+const cv  = document.getElementById('panel');
+const ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+// draw one glyph as QUOTE_SCALE-sized blocks, no antialiasing anywhere
+function drawChar(cp, x, y){
+  const cols = glyphCols(cp);
+  ctx.fillStyle = COL_TEXT;
+  for (let c = 0; c < 5; c++){
+    const bits = cols[c];
+    for (let r = 0; r < 7; r++){
+      if (bits & (1 << r)){
+        ctx.fillRect(x + c*QUOTE_SCALE, y + r*QUOTE_SCALE, QUOTE_SCALE, QUOTE_SCALE);
+      }
+    }
+  }
+}
+
+// ═══ quotes — pulled from sword_keychain/quotes.h ═══
+const lines = [
+  "I have killed kings. I have ended bloodlines. I have been... dropped. Twice.",
+  "The forge fire went cold the moment I was complete. The smith left. No one relit it.",
+  "The stars told me I was meant for glory. The stars can see what I'm doing right now. I assume they are embarrassed.",
+  "There is a moment between the draw and the swing where the world holds its breath. I have heard it ten thousand times. It has never grown quiet enough.",
+  "I do not shine because I am polished. I shine because I have decided to."
+];
+
+const COLS = Math.floor((W - MARGIN_X*2) / ADVANCE);   // chars per line
+
+function wrap(text){
+  const words = text.split(' ');
+  const out = [];
+  let cur = '';
+  for (const w of words){
+    if (!cur.length) { cur = w; }
+    else if (cur.length + 1 + w.length <= COLS) { cur += ' ' + w; }
+    else { out.push(cur); cur = w; }
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+let qi = 0;
+let wrapped = wrap(lines[0]);
+let flat = wrapped.join('\n');
+let typed = 0;
+let nextCharAt = 0;
+let holdUntil = 0;
+
+function advanceTyping(now){
+  if (holdUntil){
+    if (now >= holdUntil){
+      holdUntil = 0;
+      qi = (qi + 1) % lines.length;
+      wrapped = wrap(lines[qi]);
+      flat = wrapped.join('\n');
+      typed = 0;
+      nextCharAt = now + 400;
+    }
+    return;
+  }
+  if (now < nextCharAt) return;
+
+  if (typed < flat.length){
+    const ch = flat[typed];
+    typed++;
+    let wait = 42 + Math.random() * 30;
+    if (ch === ' ' || ch === '\n') wait += 90 + Math.random() * 160;
+    if ('.!?'.indexOf(ch) >= 0) wait += 180;
+    if (Math.random() < 0.05) wait += 150;
+    nextCharAt = now + wait;
+  } else {
+    holdUntil = now + 2600;
+  }
+}
+
+function drawText(now){
+  // walk the flattened string, tracking line/col
+  let line = 0, col = 0;
+  // each wrapped line is centred on the panel, like the device does
+  const lineStart = (n) => {
+    const len = (wrapped[n] || '').length;
+    return Math.round((W - len * ADVANCE) / 2 / QUOTE_SCALE) * QUOTE_SCALE;
+  };
+  const blockH = wrapped.length * LINE_H;
+  const TOP_Y = TEXT_BAND_TOP + Math.round(Math.max(0,(TEXT_BAND_H - blockH)/2) / QUOTE_SCALE) * QUOTE_SCALE;
+  let caretX = lineStart(0), caretY = TOP_Y;
+  for (let i = 0; i < typed; i++){
+    const ch = flat[i];
+    if (ch === '\n'){ line++; col = 0; continue; }
+    const x = lineStart(line) + col * ADVANCE;
+    const y = TOP_Y + line * LINE_H;
+    if (ch !== ' ') drawChar(flat.charCodeAt(i), x, y);
+    col++;
+    caretX = lineStart(line) + col * ADVANCE;
+    caretY = y;
+  }
+  // caret: blinks on a 1s square wave, drawn as a solid block
+  if (!holdUntil && Math.floor(now / 500) % 2 === 0){
+    ctx.fillStyle = COL_TEXT;
+    ctx.fillRect(caretX, caretY, GLYPH_W, GLYPH_H);
+  }
+}
+
+// ═══ rain: 1x3 art px at SPRITE_SCALE, so 3x9 physical ═══
+const DROP_SCALE = SPRITE_SCALE;    // same pixel size as the sword
+const DROP_W = 1 * DROP_SCALE;      // 3px wide
+const DROP_H = 3 * DROP_SCALE;      // 9px tall
+// positions are held in LOGICAL cells, not physical px, so a drop can
+// only ever sit on a whole cell boundary
+const ROWS = Math.ceil(H / DROP_SCALE);
+const COLS_W = Math.floor(W / DROP_SCALE);
+const drops = [];
+for (let i = 0; i < 22; i++){
+  drops.push({
+    cx: Math.floor(Math.random() * COLS_W),
+    cy: Math.random() * ROWS,
+    v: 75 + Math.random() * 85            // cells/sec
+  });
+}
+
+function drawRain(dt){
+  ctx.fillStyle = COL_RAIN;
+  ctx.globalAlpha = .5;
+  for (const d of drops){
+    d.cy += d.v * dt;
+    if (d.cy > ROWS){
+      d.cy = -4;
+      d.cx = Math.floor(Math.random() * COLS_W);
+    }
+    // floor the CELL, then scale: the drop jumps cell to cell
+    ctx.fillRect(d.cx * DROP_SCALE,
+                 Math.floor(d.cy) * DROP_SCALE,
+                 DROP_W, DROP_H);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ═══ sprite ═══
+const sprite = new Image();
+let spriteReady = false;
+sprite.onload = () => { spriteReady = true; };
+sprite.src = 'data:image/png;base64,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';
+
+let phase = 0, lastT = null;
+
+function frame(now){
+  const dt = lastT === null ? 0 : Math.min((now - lastT) / 1000, .05);
+  lastT = now;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+
+  drawRain(dt);
+
+  advanceTyping(now);
+  drawText(now);
+
+  if (spriteReady){
+    phase += IDLE_FLOAT_SPEED * dt;
+    // quantise to whole ART pixels first, then scale up. This is what
+    // makes it read as pixel art in motion: it steps by 3px at a time,
+    // never slides through fractional positions.
+    const artOffset = Math.round(Math.sin(phase) * IDLE_FLOAT_AMP);
+    const y = SPRITE_Y + artOffset * SPRITE_SCALE;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sprite, 0, 0, SPRITE_SRC, SPRITE_SRC, SPRITE_X, y, SPRITE_PX, SPRITE_PX);
+  }
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+})();
+</script>
+
+</body>
+</html>
