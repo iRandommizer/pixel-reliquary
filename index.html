@@ -711,11 +711,12 @@ function frame(now){
   advanceTyping(now);
   drawText(now);
 
-  const useDrawn = hasDrawn && artBuf;
-  const srcImg = useDrawn ? artBuf : defaultSprite;
-  const srcW = useDrawn ? artW : SPRITE_SRC;
-  const srcH = useDrawn ? artH : SPRITE_SRC;
-  const ready = useDrawn ? true : defaultReady;
+  // the top device screen always shows the default sprite — the draw
+  // tool below is a separate, disconnected canvas and never feeds this
+  const srcImg = defaultSprite;
+  const srcW = SPRITE_SRC;
+  const srcH = SPRITE_SRC;
+  const ready = defaultReady;
 
   if (ready){
     phase += IDLE_FLOAT_SPEED * dt;
@@ -726,7 +727,7 @@ function frame(now){
     const destW = srcW * SPRITE_SCALE;
     const destH = srcH * SPRITE_SCALE;
     const destX = snapS((W - destW) / 2);
-    const destY = snapS(useDrawn ? (H - destH) / 2 : 170) + artOffset * SPRITE_SCALE;
+    const destY = snapS(170) + artOffset * SPRITE_SCALE;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(srcImg, 0, 0, srcW, srcH, destX, destY, destW, destH);
   }
