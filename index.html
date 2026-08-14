@@ -792,31 +792,6 @@ const pv  = document.getElementById('previewPanel');
 const pvCtx = pv.getContext('2d');
 pvCtx.imageSmoothingEnabled = false;
 
-const pvDrops = [];
-for (let i = 0; i < 22; i++){
-  pvDrops.push({
-    cx: Math.floor(Math.random() * COLS_W),
-    cy: Math.random() * ROWS,
-    v: 75 + Math.random() * 85
-  });
-}
-
-function drawPreviewRain(ctxTarget, dt){
-  ctxTarget.fillStyle = COL_RAIN;
-  ctxTarget.globalAlpha = .5;
-  for (const d of pvDrops){
-    d.cy += d.v * dt;
-    if (d.cy > ROWS){
-      d.cy = -4;
-      d.cx = Math.floor(Math.random() * COLS_W);
-    }
-    ctxTarget.fillRect(d.cx * DROP_SCALE,
-                        Math.floor(d.cy) * DROP_SCALE,
-                        DROP_W, DROP_H);
-  }
-  ctxTarget.globalAlpha = 1;
-}
-
 let pvPhase = 0, pvLastT = null;
 
 function previewFrame(now){
@@ -827,15 +802,19 @@ function previewFrame(now){
   pvCtx.fillStyle = '#000';
   pvCtx.fillRect(0, 0, W, H);
 
-  drawPreviewRain(pvCtx, dt);
-
   if (hasDrawn && artBuf){
+    // scale = physical screen / art grid, so each size tier fills the
+    // screen at its own native resolution (70x114 -> x4, 35x57 -> x8,
+    // 18x29 -> x16), rather than a fixed SPRITE_SCALE for every tier
+    const tierScale = Math.round(W / artW);
+    const snapT = (v) => Math.round(v / tierScale) * tierScale;
+
     pvPhase += IDLE_FLOAT_SPEED * dt;
     const artOffset = Math.round(Math.sin(pvPhase) * IDLE_FLOAT_AMP);
-    const destW = artW * SPRITE_SCALE;
-    const destH = artH * SPRITE_SCALE;
-    const destX = snapS((W - destW) / 2);
-    const destY = snapS((H - destH) / 2) + artOffset * SPRITE_SCALE;
+    const destW = artW * tierScale;
+    const destH = artH * tierScale;
+    const destX = snapT((W - destW) / 2);
+    const destY = snapT((H - destH) / 2) + artOffset * tierScale;
     pvCtx.imageSmoothingEnabled = false;
     pvCtx.drawImage(artBuf, 0, 0, artW, artH, destX, destY, destW, destH);
   }
