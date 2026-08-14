@@ -181,13 +181,38 @@ p:last-child{margin-bottom:0}
 .size-btn.active{border-color:var(--blade);color:var(--blade)}
 
 .draw-stage{
-  display:flex;justify-content:center;margin-bottom:16px;
+  display:flex;justify-content:center;align-items:flex-start;
+  gap:20px;flex-wrap:wrap;margin-bottom:16px;
 }
 #drawCanvas{
   image-rendering:pixelated;image-rendering:crisp-edges;
   border:2px solid rgba(95,214,196,.3);border-radius:4px;
   background:#000;cursor:crosshair;touch-action:none;
   max-width:100%;
+}
+
+/* live preview device: same bezel/canvas engine as the hero device,
+   fed by the draw tool's art buffer instead of the default sprite */
+.preview-device{width:144px;flex:0 0 auto}
+.preview-bezel{
+  width:144px;                  /* 288 * .5 */
+  height:232px;                 /* 464 * .5 */
+  border:4px solid var(--blade);
+  border-radius:8px;
+  background:#000;
+  overflow:hidden;
+  box-shadow:0 0 20px rgba(95,214,196,.16);
+  font-size:0;
+}
+#previewPanel{
+  display:block;
+  width:136px;height:224px;     /* 280x456 scaled to fit the bezel */
+  image-rendering:pixelated;
+  image-rendering:crisp-edges;
+}
+.preview-label{
+  font-family:'Silkscreen',monospace;font-size:8px;letter-spacing:.1em;
+  color:var(--dim);text-align:center;margin-top:8px;text-transform:uppercase;
 }
 
 .draw-tools{
@@ -313,6 +338,12 @@ footer a:hover{text-decoration:underline}
 
       <div class="draw-stage">
         <canvas id="drawCanvas"></canvas>
+        <div class="preview-device">
+          <div class="preview-bezel">
+            <canvas id="previewPanel" width="280" height="456" aria-label="Live preview of your drawing on the keychain screen"></canvas>
+          </div>
+          <div class="preview-label">live preview</div>
+        </div>
       </div>
 
       <div class="draw-tools">
@@ -685,7 +716,7 @@ function updateDrawingField(){
   if (hasDrawn){
     field.value = artBuf.toDataURL('image/png');
     sizeField.value = artW + 'x' + artH;
-    drawStatus.textContent = 'live on the screen above — this goes with your submission';
+    drawStatus.textContent = 'live in the preview — this goes with your submission';
     drawStatus.classList.add('live');
   } else {
     field.value = '';
@@ -694,6 +725,65 @@ function updateDrawingField(){
 }
 
 initArtBuffer(70, 114);
+
+// preview device: same 280x456 engine as the hero device (rain + idle
+// float, quantised motion), but its source image is always artBuf —
+// this is the only screen the draw tool feeds.
+const pv  = document.getElementById('previewPanel');
+const pvCtx = pv.getContext('2d');
+pvCtx.imageSmoothingEnabled = false;
+
+const pvDrops = [];
+for (let i = 0; i < 22; i++){
+  pvDrops.push({
+    cx: Math.floor(Math.random() * COLS_W),
+    cy: Math.random() * ROWS,
+    v: 75 + Math.random() * 85
+  });
+}
+
+function drawPreviewRain(ctxTarget, dt){
+  ctxTarget.fillStyle = COL_RAIN;
+  ctxTarget.globalAlpha = .5;
+  for (const d of pvDrops){
+    d.cy += d.v * dt;
+    if (d.cy > ROWS){
+      d.cy = -4;
+      d.cx = Math.floor(Math.random() * COLS_W);
+    }
+    ctxTarget.fillRect(d.cx * DROP_SCALE,
+                        Math.floor(d.cy) * DROP_SCALE,
+                        DROP_W, DROP_H);
+  }
+  ctxTarget.globalAlpha = 1;
+}
+
+let pvPhase = 0, pvLastT = null;
+
+function previewFrame(now){
+  const dt = pvLastT === null ? 0 : Math.min((now - pvLastT) / 1000, .05);
+  pvLastT = now;
+
+  pvCtx.clearRect(0, 0, W, H);
+  pvCtx.fillStyle = '#000';
+  pvCtx.fillRect(0, 0, W, H);
+
+  drawPreviewRain(pvCtx, dt);
+
+  if (hasDrawn && artBuf){
+    pvPhase += IDLE_FLOAT_SPEED * dt;
+    const artOffset = Math.round(Math.sin(pvPhase) * IDLE_FLOAT_AMP);
+    const destW = artW * SPRITE_SCALE;
+    const destH = artH * SPRITE_SCALE;
+    const destX = snapS((W - destW) / 2);
+    const destY = snapS((H - destH) / 2) + artOffset * SPRITE_SCALE;
+    pvCtx.imageSmoothingEnabled = false;
+    pvCtx.drawImage(artBuf, 0, 0, artW, artH, destX, destY, destW, destH);
+  }
+
+  requestAnimationFrame(previewFrame);
+}
+requestAnimationFrame(previewFrame);
 
 // main device animation loop
 let phase = 0, lastT = null;
