@@ -181,7 +181,7 @@ p:last-child{margin-bottom:0}
 .size-btn.active{border-color:var(--blade);color:var(--blade)}
 
 .draw-stage{
-  display:flex;justify-content:center;align-items:flex-start;
+  display:flex;justify-content:center;align-items:center;
   gap:20px;flex-wrap:wrap;margin-bottom:16px;
 }
 #drawCanvas{
@@ -331,9 +331,9 @@ footer a:hover{text-decoration:underline}
 
     <div class="draw-panel">
       <div class="size-picker">
+        <button type="button" class="size-btn" data-w="18" data-h="29">18 x 29</button>
         <button type="button" class="size-btn" data-w="35" data-h="57">35 x 57</button>
         <button type="button" class="size-btn active" data-w="70" data-h="114">70 x 114</button>
-        <button type="button" class="size-btn" data-w="93" data-h="152">93 x 152</button>
       </div>
 
       <div class="draw-stage">
