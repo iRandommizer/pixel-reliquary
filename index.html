@@ -808,9 +808,14 @@ function previewFrame(now){
     // 18x29 -> x16), rather than a fixed SPRITE_SCALE for every tier
     const tierScale = Math.round(W / artW);
     const snapT = (v) => Math.round(v / tierScale) * tierScale;
+    // amplitude as a percentage of canvas height (5.25%, i.e. 10.5%
+    // peak-to-peak — matches the firmware's 6px/114px ratio at the
+    // 70x114 tier) instead of a fixed pixel count, so it scales
+    // consistently across every art resolution
+    const tierAmp = Math.ceil(artH * 0.0525);
 
     pvPhase += IDLE_FLOAT_SPEED * dt;
-    const artOffset = Math.round(Math.sin(pvPhase) * IDLE_FLOAT_AMP);
+    const artOffset = Math.round(Math.sin(pvPhase) * tierAmp);
     const destW = artW * tierScale;
     const destH = artH * tierScale;
     const destX = snapT((W - destW) / 2);
