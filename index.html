@@ -164,7 +164,7 @@ p:last-child{margin-bottom:0}
 
 /* ---------- draw tool ---------- */
 
-.draw-panel{margin:0 auto 40px;max-width:560px}
+.draw-panel{margin:0 auto 40px;max-width:640px}
 
 .size-picker{
   display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
@@ -616,7 +616,7 @@ let artCtx = null;
 let hasDrawn = false;
 let currentColor = '#175145';
 let erasing = false;
-const CELL = 6;                 // on-screen edit cell size in the draw tool (not the device)
+const CELL = 12;                // on-screen edit cell size in the draw tool (not the device)
 
 const UNDO_LIMIT = 50;
 let undoStack = [];
@@ -656,7 +656,7 @@ function initArtBuffer(w, h){
 }
 
 function sizeToDevice(){
-  const maxW = 260;   // leaves room for the 144px preview device beside it
+  const maxW = 420;   // fits doubled cell size (CELL=12) for every tier
   const cell = Math.max(2, Math.min(CELL, Math.floor(maxW / artW)));
   drawCanvas.width = artW * cell;
   drawCanvas.height = artH * cell;
