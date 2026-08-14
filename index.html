@@ -164,7 +164,7 @@ p:last-child{margin-bottom:0}
 
 /* ---------- draw tool ---------- */
 
-.draw-panel{margin:0 auto 40px;max-width:400px}
+.draw-panel{margin:0 auto 40px;max-width:560px}
 
 .size-picker{
   display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
@@ -327,7 +327,7 @@ footer a:hover{text-decoration:underline}
     <div class="spec">70 x 114 px canvas &nbsp;&middot;&nbsp; any sprite that fits</div>
 
     <h2>Draw it here</h2>
-    <p>Pick a size, draw your thing, watch it show up on the screen above. This is the fastest way to show me you'd actually use one.</p>
+    <p>Pick a size, draw your thing, watch it show up on the screen to the right.</p>
 
     <div class="draw-panel">
       <div class="size-picker">
@@ -342,7 +342,7 @@ footer a:hover{text-decoration:underline}
           <div class="preview-bezel">
             <canvas id="previewPanel" width="280" height="456" aria-label="Live preview of your drawing on the keychain screen"></canvas>
           </div>
-          <div class="preview-label">live preview</div>
+          <div class="preview-label">the keychain</div>
         </div>
       </div>
 
@@ -609,7 +609,7 @@ function initArtBuffer(w, h){
 }
 
 function sizeToDevice(){
-  const maxW = 380;
+  const maxW = 260;   // leaves room for the 144px preview device beside it
   const cell = Math.max(2, Math.min(CELL, Math.floor(maxW / artW)));
   drawCanvas.width = artW * cell;
   drawCanvas.height = artH * cell;
@@ -716,7 +716,7 @@ function updateDrawingField(){
   if (hasDrawn){
     field.value = artBuf.toDataURL('image/png');
     sizeField.value = artW + 'x' + artH;
-    drawStatus.textContent = 'live in the preview — this goes with your submission';
+    drawStatus.textContent = 'live on the screen to the right';
     drawStatus.classList.add('live');
   } else {
     field.value = '';
