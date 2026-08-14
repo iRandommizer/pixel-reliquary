@@ -189,11 +189,12 @@ p:last-child{margin-bottom:0}
   border:2px solid rgba(95,214,196,.3);border-radius:4px;
   background:#000;cursor:crosshair;touch-action:none;
   max-width:100%;
+  order:2;   /* below the preview once the row wraps to a single column */
 }
 
 /* live preview device: same bezel/canvas engine as the hero device,
    fed by the draw tool's art buffer instead of the default sprite */
-.preview-device{width:144px;flex:0 0 auto}
+.preview-device{width:144px;flex:0 0 auto;order:1}
 .preview-bezel{
   width:144px;                  /* 288 * .5 */
   height:232px;                 /* 464 * .5 */
@@ -333,8 +334,8 @@ footer a:hover{text-decoration:underline}
     <div class="draw-panel">
       <div class="size-picker">
         <button type="button" class="size-btn" data-w="18" data-h="29">18 x 29</button>
-        <button type="button" class="size-btn" data-w="35" data-h="57">35 x 57</button>
-        <button type="button" class="size-btn active" data-w="70" data-h="114">70 x 114</button>
+        <button type="button" class="size-btn active" data-w="23" data-h="38">23 x 38</button>
+        <button type="button" class="size-btn" data-w="28" data-h="46">28 x 46</button>
       </div>
 
       <div class="draw-stage">
@@ -610,7 +611,7 @@ const drawCanvas = document.getElementById('drawCanvas');
 const drawCtx = drawCanvas.getContext('2d');
 const drawStatus = document.getElementById('drawStatus');
 
-let artW = 70, artH = 114;     // logical art-pixel grid, resizable
+let artW = 23, artH = 38;     // logical art-pixel grid, resizable
 let artBuf = null;             // offscreen canvas, source of truth
 let artCtx = null;
 let hasDrawn = false;
@@ -783,7 +784,7 @@ function updateDrawingField(){
   }
 }
 
-initArtBuffer(70, 114);
+initArtBuffer(23, 38);
 
 // preview device: same 280x456 engine as the hero device (rain + idle
 // float, quantised motion), but its source image is always artBuf —
