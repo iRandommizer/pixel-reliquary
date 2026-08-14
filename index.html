@@ -217,10 +217,11 @@ p:last-child{margin-bottom:0}
 
 .draw-tools{
   display:flex;align-items:center;justify-content:center;
-  gap:8px;flex-wrap:wrap;margin-bottom:10px;
+  gap:6px;flex-wrap:wrap;margin-bottom:10px;
+  max-width:480px;margin-left:auto;margin-right:auto;
 }
 .swatch{
-  width:26px;height:26px;border-radius:4px;cursor:pointer;
+  width:22px;height:22px;border-radius:4px;cursor:pointer;
   border:2px solid transparent;padding:0;
 }
 .swatch.active{border-color:var(--phosphor)}
@@ -347,12 +348,33 @@ footer a:hover{text-decoration:underline}
       </div>
 
       <div class="draw-tools">
-        <button type="button" class="swatch active" data-color="#e8e4f2" style="background:#e8e4f2" aria-label="White"></button>
-        <button type="button" class="swatch" data-color="#5fd6c4" style="background:#5fd6c4" aria-label="Teal"></button>
-        <button type="button" class="swatch" data-color="#ff5c8a" style="background:#ff5c8a" aria-label="Pink"></button>
-        <button type="button" class="swatch" data-color="#4a7fd4" style="background:#4a7fd4" aria-label="Blue"></button>
-        <button type="button" class="swatch" data-color="#f5c542" style="background:#f5c542" aria-label="Yellow"></button>
-        <button type="button" class="swatch" data-color="#6b6580" style="background:#6b6580" aria-label="Grey"></button>
+        <button type="button" class="swatch active" data-color="#175145" style="background:#175145" aria-label="Dark teal"></button>
+        <button type="button" class="swatch" data-color="#2e8065" style="background:#2e8065" aria-label="Teal green"></button>
+        <button type="button" class="swatch" data-color="#51b341" style="background:#51b341" aria-label="Green"></button>
+        <button type="button" class="swatch" data-color="#9bd547" style="background:#9bd547" aria-label="Lime"></button>
+        <button type="button" class="swatch" data-color="#fff971" style="background:#fff971" aria-label="Yellow"></button>
+        <button type="button" class="swatch" data-color="#ff7f4f" style="background:#ff7f4f" aria-label="Orange"></button>
+        <button type="button" class="swatch" data-color="#ff4f4f" style="background:#ff4f4f" aria-label="Red"></button>
+        <button type="button" class="swatch" data-color="#ee3046" style="background:#ee3046" aria-label="Crimson"></button>
+        <button type="button" class="swatch" data-color="#df426e" style="background:#df426e" aria-label="Rose"></button>
+        <button type="button" class="swatch" data-color="#a62654" style="background:#a62654" aria-label="Magenta"></button>
+        <button type="button" class="swatch" data-color="#621b52" style="background:#621b52" aria-label="Dark magenta"></button>
+        <button type="button" class="swatch" data-color="#371848" style="background:#371848" aria-label="Dark purple"></button>
+        <button type="button" class="swatch" data-color="#0c082a" style="background:#0c082a" aria-label="Near black"></button>
+        <button type="button" class="swatch" data-color="#261152" style="background:#261152" aria-label="Indigo"></button>
+        <button type="button" class="swatch" data-color="#272573" style="background:#272573" aria-label="Deep blue"></button>
+        <button type="button" class="swatch" data-color="#4876bb" style="background:#4876bb" aria-label="Blue"></button>
+        <button type="button" class="swatch" data-color="#7fd3e6" style="background:#7fd3e6" aria-label="Sky blue"></button>
+        <button type="button" class="swatch" data-color="#c7f7f2" style="background:#c7f7f2" aria-label="Pale cyan"></button>
+        <button type="button" class="swatch" data-color="#ffffff" style="background:#ffffff" aria-label="White"></button>
+        <button type="button" class="swatch" data-color="#d29c8a" style="background:#d29c8a" aria-label="Tan"></button>
+        <button type="button" class="swatch" data-color="#9e4d4d" style="background:#9e4d4d" aria-label="Brick"></button>
+        <button type="button" class="swatch" data-color="#712835" style="background:#712835" aria-label="Maroon"></button>
+        <button type="button" class="swatch" data-color="#5d1835" style="background:#5d1835" aria-label="Dark maroon"></button>
+        <button type="button" class="swatch" data-color="#35082a" style="background:#35082a" aria-label="Deep plum"></button>
+      </div>
+      <div class="draw-tools">
+        <button type="button" class="tool-btn" id="undoBtn">Undo</button>
         <button type="button" class="tool-btn" id="eraserBtn">Eraser</button>
         <button type="button" class="tool-btn" id="clearBtn">Clear</button>
       </div>
@@ -592,9 +614,33 @@ let artW = 70, artH = 114;     // logical art-pixel grid, resizable
 let artBuf = null;             // offscreen canvas, source of truth
 let artCtx = null;
 let hasDrawn = false;
-let currentColor = '#e8e4f2';
+let currentColor = '#175145';
 let erasing = false;
 const CELL = 6;                 // on-screen edit cell size in the draw tool (not the device)
+
+const UNDO_LIMIT = 50;
+let undoStack = [];
+
+function pushUndoSnapshot(){
+  if (!artCtx) return;
+  undoStack.push(artCtx.getImageData(0, 0, artW, artH));
+  if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+}
+
+function undo(){
+  if (!undoStack.length) return;
+  const snapshot = undoStack.pop();
+  artCtx.putImageData(snapshot, 0, 0);
+  hasDrawn = undoStack.length > 0 || hasNonTransparentPixel();
+  renderDrawCanvas();
+  updateDrawingField();
+}
+
+function hasNonTransparentPixel(){
+  const data = artCtx.getImageData(0, 0, artW, artH).data;
+  for (let i = 3; i < data.length; i += 4) if (data[i] !== 0) return true;
+  return false;
+}
 
 function initArtBuffer(w, h){
   artW = w; artH = h;
@@ -604,6 +650,7 @@ function initArtBuffer(w, h){
   artCtx = off.getContext('2d');
   artCtx.imageSmoothingEnabled = false;
   hasDrawn = false;
+  undoStack = [];
   sizeToDevice();
   renderDrawCanvas();
 }
@@ -659,6 +706,7 @@ function paintAt(clientX, clientY){
 let painting = false;
 function pointerDown(e){
   painting = true;
+  pushUndoSnapshot();
   const p = e.touches ? e.touches[0] : e;
   paintAt(p.clientX, p.clientY);
   e.preventDefault();
@@ -701,7 +749,18 @@ document.getElementById('eraserBtn').addEventListener('click', (e) => {
   e.target.classList.toggle('active', erasing);
 });
 
+document.getElementById('undoBtn').addEventListener('click', undo);
+
+window.addEventListener('keydown', (e) => {
+  const key = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && key === 'z'){
+    e.preventDefault();
+    undo();
+  }
+});
+
 document.getElementById('clearBtn').addEventListener('click', () => {
+  pushUndoSnapshot();
   artCtx.clearRect(0, 0, artW, artH);
   hasDrawn = false;
   renderDrawCanvas();
